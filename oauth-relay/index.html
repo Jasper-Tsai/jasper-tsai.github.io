@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>轉回車況面板</title>
+<body style="background:#000;color:#ECEFF3;font:16px -apple-system,'PingFang TC',sans-serif;padding:32px">
+<p id="m">正在轉回車況面板…</p>
+<script>
+// Static relay: forwards Tesla OAuth "code" and "state" to the private dashboard on the tailnet.
+// Nothing is stored or sent anywhere else. Only these two parameters are forwarded.
+(function () {
+  var q = new URLSearchParams(location.search);
+  var out = new URLSearchParams();
+  ["code", "state", "error", "error_description"].forEach(function (k) { if (q.has(k)) out.set(k, q.get(k)); });
+  var target = "https://jaspernas.tail4848ef.ts.net:10000/api/oauth/callback?" + out.toString();
+  history.replaceState(null, "", location.pathname);
+  location.replace(target);
+  setTimeout(function () { document.getElementById("m").textContent = "如果沒有自動跳轉，請確認手機或電腦的 Tailscale 已連線。"; }, 4000);
+})();
+</script>
+</body>
+</html>
