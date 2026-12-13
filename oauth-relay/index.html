@@ -1,22 +1,51 @@
 <!doctype html>
 <html lang="zh-Hant-TW">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer">
-<title>轉回車況面板</title>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <title>轉回車況面板</title>
+</head>
 <body style="background:#000;color:#ECEFF3;font:16px -apple-system,'PingFang TC',sans-serif;padding:32px">
-<p id="m">正在轉回車況面板…</p>
+<main>
+  <h1>車況面板</h1>
+  <p id="m" role="status" aria-live="polite">正在確認授權結果…</p>
+  <noscript>這個頁面需要 JavaScript。請啟用後從車況面板重新授權。</noscript>
+</main>
 <script>
-// Static relay: forwards Tesla OAuth "code" and "state" to the private dashboard on the tailnet.
-// Nothing is stored or sent anywhere else. Only these two parameters are forwarded.
+// The private dashboard validates the one-time state. Only relay fields it consumes.
 (function () {
-  var q = new URLSearchParams(location.search);
-  var out = new URLSearchParams();
-  ["code", "state", "error", "error_description"].forEach(function (k) { if (q.has(k)) out.set(k, q.get(k)); });
-  var target = "https://jaspernas.tail4848ef.ts.net:10000/api/oauth/callback?" + out.toString();
-  history.replaceState(null, "", location.pathname);
-  location.replace(target);
-  setTimeout(function () { document.getElementById("m").textContent = "如果沒有自動跳轉，請確認手機或電腦的 Tailscale 已連線。"; }, 4000);
+  const message = document.getElementById("m");
+  const query = new URLSearchParams(location.search);
+  const restart = "請回到車況面板重新授權。";
+  try {
+    history.replaceState(null, "", location.pathname);
+  } catch {
+    message.textContent = "瀏覽器無法清除授權網址，請關閉此頁。" + restart;
+    return;
+  }
+
+  // A direct visit, reload or ambiguous response must not consume a pending state.
+  const result = query.has("error") ? "error" : "code";
+  const valid = (key) => query.getAll(key).length === 1 && query.get(key).trim() !== "";
+  if (query.has("error") === query.has("code") || !valid("state") || !valid(result)) {
+    message.textContent = "授權回應不完整或已使用。" + restart;
+    return;
+  }
+  const callback = new URL("https://jaspernas.tail4848ef.ts.net:10000/api/oauth/callback");
+  callback.searchParams.set("state", query.get("state"));
+  callback.searchParams.set(result, query.get(result));
+  message.textContent = "正在轉回車況面板…";
+  try {
+    location.replace(callback.href);
+  } catch {
+    message.textContent = "瀏覽器無法轉回車況面板。" + restart;
+    return;
+  }
+  setTimeout(function () {
+    message.textContent = "如果沒有自動跳轉，請確認 Tailscale 已連線。" + restart;
+  }, 4000);
 })();
 </script>
 </body>
